@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrackDeck: brightness, volume, video and shortcuts on your Mac trackpad</title>
+<meta name="description" content="Hold Command and slide one finger along an edge of your Mac trackpad to change brightness or volume, skip through a video, or open a shortcut.">
+<meta property="og:title" content="TrackDeck for Mac"><meta property="og:description" content="Give your trackpad's edges a job."><meta property="og:image" content="cover.png">
+<link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="site.css">
+<style>
+.pad{position:relative;margin:14px;height:calc(100svh - 28px);min-height:620px;max-height:980px;background:var(--pad);color:#fff;border-radius:40px;touch-action:pan-y;--e:clamp(48px,8vw,104px);--g:14px;user-select:none;-webkit-user-select:none}
+.edge{position:absolute;border-radius:22px;overflow:hidden;cursor:grab;touch-action:none}
+.edge:active{cursor:grabbing} .edge:focus-visible,.pad .box:focus-visible,.pad a:focus-visible{outline-color:#fff}
+.left,.right{top:var(--g);bottom:var(--g);width:var(--e)} .left{left:var(--g);background:#5b4a2a} .right{right:var(--g);background:#2c4966}
+.fill{position:absolute;inset:auto 0 0 0;height:calc(var(--v)*100%)} .left .fill{background:var(--amber)} .right .fill{background:var(--blue)}
+.edge svg{position:absolute;left:50%;transform:translateX(-50%);bottom:20px;width:28px;height:28px;fill:var(--ink);pointer-events:none}
+.num{position:absolute;top:18px;left:0;right:0;text-align:center;font:700 20px Gabarito,sans-serif;color:#fff;pointer-events:none} .hi .num{color:var(--ink)} .lo svg{fill:#fff}
+.bottom,.top{left:calc(var(--g)*2 + var(--e));right:calc(var(--g)*2 + var(--e));height:clamp(64px,8vw,92px)}
+.bottom{bottom:var(--g);background:var(--coral);color:var(--ink)} .bottom output{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 22px Gabarito,sans-serif;pointer-events:none}
+.top{position:absolute;top:var(--g);display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(5px,.9vw,12px);touch-action:none;cursor:grab}
+.box{border:0;padding:0;margin:0;border-radius:18px;background:var(--violet);color:var(--ink);font:600 14px/1 -apple-system,BlinkMacSystemFont,Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:inherit;min-width:0}
+.box svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none} .box span{pointer-events:none;white-space:nowrap} .box.on{background:#fff}
+.finger{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(29,26,43,.45);pointer-events:none;opacity:0;transition:opacity .2s;z-index:2} .finger.show{opacity:1}
+.mid{position:absolute;inset:calc(var(--g)*2 + clamp(64px,8vw,92px)) calc(var(--g)*2 + var(--e));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;gap:22px}
+.mid h1{font-size:clamp(36px,6.6vw,84px);max-width:11ch} .mid p{color:#d8d4e8;font-size:clamp(17px,1.6vw,20px);max-width:44ch} .mid{gap:16px} .mid .warn{font-size:16px;color:#d8d4e8;max-width:40ch} .name{display:flex;align-items:center;gap:10px;font:700 26px Gabarito,sans-serif} .mid .note{font-size:16px;color:#b9b3d0;min-height:1.6em}
+.night{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9}
+section{padding:88px 0 0} section.last{padding-bottom:72px}
+.edges{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:44px 56px} .edges li{display:grid;grid-template-columns:132px 1fr;gap:22px;align-items:start} .edges p{margin-top:6px;color:var(--soft)}
+.mini{width:132px;height:88px;background:var(--pad);border-radius:16px;position:relative} .mini i{position:absolute;border-radius:7px}
+.own{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:center} .own img{width:100%;max-width:456px;height:auto;display:block;filter:drop-shadow(0 22px 34px rgba(48,34,110,.35))} .own p{margin-top:16px;color:var(--soft)}
+.steps{margin:36px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:0} .steps li{counter-increment:s;display:grid;grid-template-columns:64px 1fr;padding:22px 0;border-top:2px solid rgba(29,26,43,.16)} .steps li::before{content:counter(s);font:700 40px/1 Gabarito,sans-serif} .steps p{color:var(--soft);margin-top:4px}
+.allow{display:grid;grid-template-columns:254px minmax(0,466px);gap:20px 40px;margin-top:20px} .allow figure{margin:0;display:flex;flex-direction:column;gap:12px} .allow img{max-width:100%;height:auto} .allow figcaption{color:var(--soft);max-width:44ch} .allow b{color:var(--ink)} .two{display:grid;grid-template-columns:1fr 1fr;gap:56px} .two ul{margin:20px 0 0;padding-left:22px} .two li+li{margin-top:10px}
+details{border-top:2px solid rgba(29,26,43,.16);padding:18px 0} details:last-of-type{border-bottom:2px solid rgba(29,26,43,.16)} summary{cursor:pointer;font-weight:600;font-size:19px} details p{margin-top:10px;color:var(--soft)} .faq{margin-top:28px}
+.end{background:var(--pad);color:#fff;border-radius:40px;margin:88px 14px 0;padding:72px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px} .end p{color:#d8d4e8}
+@media(max-width:820px){.edges,.own,.two,.allow{grid-template-columns:1fr}.own{gap:36px}.pad{border-radius:30px;margin:8px;--g:8px;height:calc(100svh - 16px);min-height:600px}.edge{border-radius:18px}.box{border-radius:13px}.box span{display:none}.end{margin-inline:8px;border-radius:30px}section{padding-top:68px}}
+@media(max-width:480px){.edges li{grid-template-columns:104px 1fr;gap:18px}.mini{width:104px;height:70px}.mid{padding:4px}.steps li{grid-template-columns:48px 1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.finger{transition:none}}
+</style>
+</head>
+<body>
+<div class="night" id="night"></div>
+<main>
+<div class="pad" id="pad">
+  <div class="edge left" id="bright" role="slider" tabindex="0" aria-label="Brightness demo" aria-orientation="vertical" aria-valuemin="10" aria-valuemax="100"><div class="fill"></div><div class="num"></div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM3.5 4.9l1.4-1.4 2.9 2.9-1.4 1.4zM16.2 17.6l1.4-1.4 2.9 2.9-1.4 1.4zM16.2 6.4l2.9-2.9 1.4 1.4-2.9 2.9zM3.5 19.1l2.9-2.9 1.4 1.4-2.9 2.9z"/></svg></div>
+  <div class="edge right" id="volume" role="slider" tabindex="0" aria-label="Volume demo" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div><div class="num"></div><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM15.5 8.2v7.6a4.4 4.4 0 0 0 0-7.6zM15.5 3.8v2.1a6.6 6.6 0 0 1 0 12.2v2.1a8.6 8.6 0 0 0 0-16.4z"/></svg></div>
+  <div class="edge bottom" id="video" role="slider" tabindex="0" aria-label="Skip video demo" aria-valuemin="-20" aria-valuemax="20"><output>Slide to skip</output></div>
+  <div class="top" id="deck" role="group" aria-label="Shortcut boxes demo">
+    <button class="box" data-say="Opens Notes"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 13h10M7 16h6"/></svg><span>Notes</span></button>
+    <button class="box" data-say="Opens the screenshot tool"><svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="4"/></svg><span>Screenshot</span></button>
+    <button class="box" data-say="Shows the desktop"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Desktop</span></button>
+    <button class="box" data-say="Plays or pauses"><svg viewBox="0 0 24 24"><path d="M4 5l9 7-9 7zM17 5v14M21 5v14"/></svg><span>Play/Pause</span></button>
+    <button class="box" data-say="Mutes the sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9l6 6M22 9l-6 6"/></svg><span>Mute</span></button>
+  </div>
+  <div class="mid">
+    <div class="name"><img src="icon.png" width="56" height="56" alt="">TrackDeck</div>
+    <h1>Give your trackpad’s edges a job</h1>
+    <p>Hold ⌘ and slide one finger along an edge of your Mac’s trackpad. That’s all there is to learn.</p>
+    <a class="buy" data-buy>Buy</a>
+    <p class="warn">macOS blocks it the first time you open it. <a href="#install">You allow it once in Settings</a>.</p>
+    <p class="note" id="say" aria-live="polite">Try it here: drag any colored edge.</p>
+  </div>
+  <div class="finger" id="finger"></div>
+</div>
+
+<section class="wrap">
+  <h2>Four edges, four controls</h2>
+  <ul class="edges">
+    <li><div class="mini" aria-hidden="true"><i style="left:7px;top:7px;bottom:7px;width:16px;background:var(--amber)"></i></div><div><h3>Left is brightness</h3><p>Slide up for brighter, down for darker. Changes your Mac’s built-in screen.</p></div></li>
+    <li><div class="mini" aria-hidden="true"><i style="right:7px;top:7px;bottom:7px;width:16px;background:var(--blue)"></i></div><div><h3>Right is volume</h3><p>Slide up or down for speakers and headphones. Sliding up also unmutes.</p></div></li>
+    <li><div class="mini" aria-hidden="true"><i style="left:7px;right:7px;bottom:7px;height:16px;background:var(--coral)"></i></div><div><h3>Bottom skips through video</h3><p>Click the video, then slide. Each step presses an arrow key, so on YouTube it’s 5 seconds.</p></div></li>
+    <li><div class="mini" aria-hidden="true"><i style="left:7px;right:7px;top:7px;height:16px;background:repeating-linear-gradient(90deg,var(--violet) 0 calc(20.6% - 3px),transparent calc(20.6% - 3px) 20.6%)"></i></div><div><h3>Top opens shortcuts</h3><p>Slide to one of five boxes and lift your finger. Pull your finger down to cancel.</p></div></li>
+  </ul>
+</section>
+
+<section class="wrap own">
+  <img src="settings.png" width="608" height="622" alt="TrackDeck settings: a picture of the trackpad, sliders for edge size and speed, and a menu for each of the five shortcut boxes.">
+  <div><h2>Put your own apps in the boxes</h2><p>Each box can open any app on your Mac, or do one of nine built-in actions such as Mute, Screenshot or Next track.</p><p>You can also make the edges wider or thinner and set how fast each one reacts. While you slide, the pointer stays still and the level shows on your screen.</p></div>
+</section>
+
+<section class="wrap" id="install">
+  <h2>Set up in four steps</h2>
+  <ol class="steps">
+    <li><div><h3>Drag it to Applications</h3><p>Open the file you downloaded and drag TrackDeck onto the Applications folder.</p></div></li>
+    <li><div><h3>Allow it to open</h3><p>TrackDeck isn’t registered with Apple, which costs developers a yearly fee, so macOS blocks it the first time. You do this once.</p>
+      <div class="allow"><figure><img src="steps/step-done.png" width="254" height="278" alt="macOS message saying TrackDeck was not opened, with the Done button marked."><figcaption>Open TrackDeck. When this appears, click <b>Done</b>, not Move to Trash.</figcaption></figure>
+      <figure><img src="steps/step-open-anyway.png" width="466" height="178" alt="Privacy and Security settings with the Open Anyway button marked."><figcaption>Open System Settings, then Privacy &amp; Security. Scroll down to Security and click <b>Open Anyway</b>. Your Mac asks for your password.</figcaption></figure></div></div></li>
+    <li><div><h3>Turn on one switch</h3><p>In TrackDeck, click Turn On. In the list that opens, switch on TrackDeck.</p></div></li>
+    <li><div><h3>Try the four edges</h3><p>The guide lights up each edge as you use it. After that, TrackDeck stays in your menu bar.</p></div></li>
+  </ol>
+</section>
+
+<section class="wrap two last">
+  <div><h2>What you need</h2><ul>
+    <li>A MacBook with a built-in trackpad</li>
+    <li id="os">macOS 15 or newer</li>
+    <li>Apple silicon or Intel, both work</li>
+    <li>Less than 1 MB of space</li></ul></div>
+  <div><h2>Questions</h2><div class="faq">
+    <details><summary>Is it safe if macOS blocks it?</summary><p>macOS blocks every app from developers who haven’t paid for Apple’s yearly program. Apple hasn’t checked TrackDeck, so you’re trusting us. If you’d rather not, don’t buy it, or ask for your money back.</p></details>
+    <details><summary>Why does it need a permission?</summary><p>macOS asks before any app can notice the ⌘ key and control sound and video. TrackDeck can’t work without it.</p></details>
+    <details><summary>Can it see what I type?</summary><p>No. While you hold ⌘, it notices that a key was pressed, so shortcuts like ⌘C keep working. It doesn’t look at which key. It also has no way to connect to the internet. <a href="privacy.html">Read the privacy page</a>.</p></details>
+    <details><summary>Do my normal ⌘ shortcuts still work?</summary><p>Yes. When you press another key, TrackDeck steps aside until you let go of ⌘. Two-finger scrolling and ⌘-clicking are left alone.</p></details>
+    <details><summary>Why isn’t it in the Mac App Store?</summary><p>It uses parts of macOS that Apple doesn’t allow in App Store apps.</p></details>
+    <details><summary>What if I don’t like it?</summary><p>You get your money back within 14 days, for any reason. <a href="refunds.html">See how refunds work</a>.</p></details>
+  </div></div>
+</section>
+
+<div class="end"><h2>One price, no subscription</h2><p>Pay once and keep it. Money back within 14 days, for any reason. Your country’s sales tax or VAT may be added at checkout.</p><a class="buy" data-buy>Buy</a></div>
+</main>
+<footer class="wrap foot"><span>TrackDeck for Mac</span><a href="refunds.html">Refunds</a><a href="privacy.html">Privacy</a><a data-mail>Contact</a></footer>
+<script src="config.js"></script><script src="site.js"></script>
+<script>
+(function(){
+  const $=i=>document.getElementById(i), pad=$('pad'), finger=$('finger'), say=$('say'), clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches; let touched=false;
+  const at=(x,y)=>{const r=pad.getBoundingClientRect();finger.style.left=x-r.left+'px';finger.style.top=y-r.top+'px'};
+  function level(el,v,min,apply){v=clamp(v,min,1);el.v=v;el.style.setProperty('--v',v);const n=Math.round(v*100);el.querySelector('.num').textContent=n;el.setAttribute('aria-valuenow',n);el.classList.toggle('hi',v>.93);el.classList.toggle('lo',v*el.clientHeight<48);apply&&apply(v)}
+  const dim=v=>{$('night').style.opacity=(1-v)*.72};
+  const setB=v=>level($('bright'),v,.1,dim), setV=v=>level($('volume'),v,0);
+  let steps=0; const setS=n=>{steps=clamp(n,-20,20);$('video').setAttribute('aria-valuenow',steps);const t=steps?(steps>0?'Forward ×':'Back ×')+Math.abs(steps):'Slide to skip';$('video').setAttribute('aria-valuetext',t);$('video').firstChild.textContent=t};
+  function drag(el,start,move,end){el.addEventListener('pointerdown',e=>{touched=true;el.setPointerCapture(e.pointerId);at(e.clientX,e.clientY);finger.classList.add('show');start(e);
+      const m=e=>{at(e.clientX,e.clientY);move(e)}, u=e=>{el.removeEventListener('pointermove',m);el.removeEventListener('pointerup',u);el.removeEventListener('pointercancel',u);finger.classList.remove('show');end&&end(e)};
+      el.addEventListener('pointermove',m);el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u)})}
+  for(const [el,set] of [[$('bright'),setB],[$('volume'),setV]]){let y,v;
+    drag(el,e=>{y=e.clientY;v=el.v},e=>set(v+(y-e.clientY)/el.clientHeight*1.3));
+    el.addEventListener('keydown',e=>{const d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key];if(d){e.preventDefault();touched=true;set(el.v+d)}})}
+  {let x;drag($('video'),e=>{x=e.clientX;setS(0)},e=>setS(Math.trunc((e.clientX-x)/($('video').clientWidth*.055))),()=>setTimeout(()=>setS(0),900));
+   $('video').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();setS(steps+d)}})}
+  const boxes=[...document.querySelectorAll('.box')]; let on=-1; const pick=i=>{on=i;boxes.forEach((b,k)=>b.classList.toggle('on',k===i))};
+  const over=e=>{const r=$('deck').getBoundingClientRect();pick(e.clientY>r.bottom+70?-1:clamp(Math.floor((e.clientX-r.left)/r.width*5),0,4))};
+  const run=i=>{say.textContent=i<0?'Cancelled':boxes[i].dataset.say;setTimeout(()=>pick(-1),350)};
+  drag($('deck'),over,over,e=>{e.type==='pointerup'?run(on):pick(-1)});
+  boxes.forEach((b,i)=>b.addEventListener('click',e=>{if(e.detail===0){pick(i);run(i)}}));
+  setB(1);setV(.45);setS(0);addEventListener('resize',()=>{setB($('bright').v);setV($('volume').v)});
+  // One short hint after loading: a finger slides the volume edge once.
+  if(!still)setTimeout(()=>{if(touched||scrollY>80)return;const el=$('volume'),r=el.getBoundingClientRect(),x=r.left+r.width/2,t0=performance.now();finger.classList.add('show');
+    (function f(t){if(touched)return;const k=clamp((t-t0)/1500,0,1),s=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,v=.45+.3*s;setV(v);at(x,r.bottom-r.height*v);k<1?requestAnimationFrame(f):setTimeout(()=>touched||finger.classList.remove('show'),350)})(t0)},1100);
+})();
+</script>
+</body></html>
