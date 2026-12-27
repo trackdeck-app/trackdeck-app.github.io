@@ -26,6 +26,7 @@
 .mid h1{font-size:clamp(36px,6.6vw,84px);max-width:11ch} .mid p{color:#d8d4e8;font-size:clamp(17px,1.6vw,20px);max-width:44ch} .mid{gap:16px} .mid .warn{font-size:16px;color:#d8d4e8;max-width:40ch} .name{display:flex;align-items:center;gap:10px;font:700 26px Gabarito,sans-serif} .mid .note{font-size:16px;color:#b9b3d0;min-height:1.6em}
 .night{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9}
 section{padding:88px 0 0} section.last{padding-bottom:72px}
+.film video{display:block;width:100%;height:auto;margin-top:32px;border-radius:26px;background:var(--pad)} .film p{margin-top:14px;color:var(--soft)}
 .edges{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:44px 56px} .edges li{display:grid;grid-template-columns:132px 1fr;gap:22px;align-items:start} .edges p{margin-top:6px;color:var(--soft)}
 .mini{width:132px;height:88px;background:var(--pad);border-radius:16px;position:relative} .mini i{position:absolute;border-radius:7px}
 .own{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:center} .own img{width:100%;max-width:456px;height:auto;display:block;filter:drop-shadow(0 22px 34px rgba(48,34,110,.35))} .own p{margin-top:16px;color:var(--soft)}
@@ -62,6 +63,12 @@ details{border-top:2px solid rgba(29,26,43,.16);padding:18px 0} details:last-of-
   </div>
   <div class="finger" id="finger"></div>
 </div>
+
+<section class="wrap film">
+  <h2>See it in 15 seconds</h2>
+  <video controls playsinline preload="none" poster="poster.jpg" width="1280" height="720" aria-label="Animation of a finger sliding along each trackpad edge while brightness, volume, a video and an app respond."><source src="trackdeck.mp4" type="video/mp4"></video>
+  <p>This is an animation, not real footage. Turn the sound on for the volume part.</p>
+</section>
 
 <section class="wrap">
   <h2>Four edges, four controls</h2>
